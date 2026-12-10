@@ -12,12 +12,14 @@ int main(void)
     int i;
     char termo[MAX_DESC];
 
+    // Reserva espaço para 4 itens e carrega os dados anteriores.
     if (inicializarCadastro(&cad, 4) == 0) {
         return 1;
     }
 
     carregarArquivo(&cad);
 
+    // Repete o menu até a opção 0. O switch chama a função escolhida.
     do {
         exibirMenu();
         opcao = lerInteiro("Escolha uma opção: ", 0, OPCAO_MAX);
@@ -48,6 +50,7 @@ int main(void)
             if (indice == -1) {
                 printf("Item não encontrado.\n");
             } else {
+                // Passa o endereço do item para editar o registro original.
                 editarItem(&cad.itens[indice]);
             }
             break;
@@ -66,6 +69,7 @@ int main(void)
         }
     } while (opcao != 0);
 
+    // Salva os dados na saída normal e libera a memória dinâmica.
     salvarArquivo(&cad);
     liberarCadastro(&cad);
     return 0;

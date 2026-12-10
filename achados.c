@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include "achados.h"
 
+// Descarta o restante da entrada para não atrapalhar a próxima leitura.
+// Static limita a visibilidade da função a este arquivo.
 static void limparBuffer(void)
 {
     int ch;
@@ -12,6 +14,8 @@ static void limparBuffer(void)
     }
 }
 
+// Lê texto com espaços usando fgets e respeita o limite do vetor.
+// Troca o \n por \0 para finalizar a string.
 void lerString(char *destino, int tamanho)
 {
     int i;
@@ -33,6 +37,7 @@ void lerString(char *destino, int tamanho)
     }
 }
 
+// Lê um inteiro, confere os limites e repete se for inválido.
 int lerInteiro(const char *mensagem, int min, int max)
 {
     int valor;
@@ -62,6 +67,7 @@ int lerInteiro(const char *mensagem, int min, int max)
     return valor;
 }
 
+// Valida a data usando um vetor de dias por mês e o ano bissexto.
 Data lerData(void)
 {
     Data d;
@@ -74,12 +80,14 @@ Data lerData(void)
         d.mes = lerInteiro("Mês: ", 1, 12);
         d.ano = lerInteiro("Ano: ", 2000, 2100);
 
+        // Bissexto: divisível por 4 e não por 100, ou divisível por 400.
         if ((d.ano % 4 == 0 && d.ano % 100 != 0) || d.ano % 400 == 0) {
             bissexto = 1;
         } else {
             bissexto = 0;
         }
 
+        // Mês menos 1 porque os índices do vetor começam em 0.
         maximoDoMes = diasNoMes[d.mes - 1];
 
         if (d.mes == 2 && bissexto == 1) {
@@ -94,6 +102,7 @@ Data lerData(void)
     return d;
 }
 
+// Mostra as opções. A main executa a opção escolhida.
 void exibirMenu(void)
 {
     printf("\n===== ACHADOS E PERDIDOS =====\n");
@@ -108,6 +117,8 @@ void exibirMenu(void)
     printf("0 - Sair\n");
 }
 
+// Usa malloc para reservar memória para os itens.
+// Não precisa de calloc porque só acessa posições preenchidas.
 int inicializarCadastro(Cadastro *c, int capacidadeInicial)
 {
     if (capacidadeInicial <= 0) {
@@ -129,6 +140,8 @@ int inicializarCadastro(Cadastro *c, int capacidadeInicial)
     return 1;
 }
 
+// Dobra a capacidade com realloc, preservando os dados.
+// Exemplo: no quinto item, passa de 4 para 8.
 int aumentarCapacidade(Cadastro *c)
 {
     int novaCapacidade;
@@ -140,6 +153,7 @@ int aumentarCapacidade(Cadastro *c)
         novaCapacidade = c->capacidade * 2;
     }
 
+    // Ponteiro temporário protege o endereço original se realloc falhar.
     novo = realloc(c->itens, novaCapacidade * sizeof(Item));
 
     if (novo == NULL) {
@@ -153,6 +167,7 @@ int aumentarCapacidade(Cadastro *c)
     return 1;
 }
 
+// Libera a memória com free, coloca o ponteiro em NULL e zera os contadores.
 void liberarCadastro(Cadastro *c)
 {
     free(c->itens);
@@ -163,6 +178,8 @@ void liberarCadastro(Cadastro *c)
     c->capacidade = 0;
 }
 
+// Converte o número da categoria em nome.
+// Categoria menos 1 ajusta o índice; static mantém o vetor durante a execução.
 const char *nomeCategoria(int categoria)
 {
     static const char *nomes[NUM_CATEGORIAS] = {"Eletrônicos", "Documentos", "Roupas e acessórios", "Chaves", "Material escolar", "Outros"};
@@ -174,6 +191,7 @@ const char *nomeCategoria(int categoria)
     }
 }
 
+// Recebe uma cópia do item e mostra seus dados sem alterar o original.
 void exibirItem(Item item)
 {
     printf("----------------------------------------\n");
@@ -192,6 +210,7 @@ void exibirItem(Item item)
     }
 }
 
+// Percorre os itens cadastrados e chama exibirItem para cada um.
 void listarItens(Item itens[], int qtd)
 {
     int i;
@@ -208,6 +227,7 @@ void listarItens(Item itens[], int qtd)
     printf("Total: %d item(ns).\n", qtd);
 }
 
+// Percorre o vetor e mostra apenas os itens da categoria escolhida.
 void listarPorCategoria(Item itens[], int qtd, int categoria)
 {
     int i;
@@ -227,6 +247,7 @@ void listarPorCategoria(Item itens[], int qtd, int categoria)
     }
 }
 
+// Rejeita texto vazio ou com ponto e vírgula, que separa os campos do arquivo.
 static int textoValido(const char *s)
 {
     int i;
@@ -244,11 +265,13 @@ static int textoValido(const char *s)
     return 1;
 }
 
+// Confere o espaço, lê e valida os dados, gera o código e insere o item.
 void cadastrarItem(Cadastro *c)
 {
     Item novo;
     int i;
 
+    // Se o vetor estiver cheio, aumenta a capacidade antes de cadastrar.
     if (c->quantidade == c->capacidade) {
         if (aumentarCapacidade(c) == 0) {
             printf("Não foi possível cadastrar.\n");
@@ -279,6 +302,8 @@ void cadastrarItem(Cadastro *c)
 
     novo.dataRegistro = lerData();
 
+    // Começa aguardando dono, atribui o código e ocupa a primeira posição livre.
+    // Depois aumenta a quantidade de itens.
     novo.status = 0;
 
     novo.codigo = c->proximoCodigo;
@@ -290,6 +315,8 @@ void cadastrarItem(Cadastro *c)
     printf("Item cadastrado com o código %d.\n", novo.codigo);
 }
 
+// Abre em modo w para gravar os dados atuais, uma linha por item.
+// Os campos são separados por ponto e vírgula.
 int salvarArquivo(const Cadastro *c)
 {
     FILE *arq;
@@ -318,6 +345,8 @@ int salvarArquivo(const Cadastro *c)
     return 1;
 }
 
+// Abre em modo r, lê cada linha com fgets e separa os campos com sscanf.
+// Insere os registros recuperados no vetor.
 int carregarArquivo(Cadastro *c)
 {
     FILE *arq;
@@ -335,6 +364,7 @@ int carregarArquivo(Cadastro *c)
     }
 
     while (fgets(linha, 256, arq) != NULL) {
+        // Limita a descrição a 99 bytes e o local a 59, reservando espaço para \0.
         lidos = sscanf(linha, "%d;%99[^;];%d;%59[^;];%d;%d;%d;%d",
                        &it.codigo,
                        it.descricao,
@@ -366,12 +396,15 @@ int carregarArquivo(Cadastro *c)
 
     fclose(arq);
 
+    // Soma 1 ao maior código carregado para não repetir os códigos existentes.
     c->proximoCodigo = maiorCodigo + 1;
 
     printf("%d itens carregados.\n", c->quantidade);
     return 1;
 }
 
+// Busca o código e retorna o índice ou -1 se não encontrar.
+// Zero é um índice válido, por isso não indica erro.
 int buscarPorCodigo(Item itens[], int qtd, int codigo)
 {
     int i;
@@ -388,6 +421,7 @@ int buscarPorCodigo(Item itens[], int qtd, int codigo)
     return posicao;
 }
 
+// Usa strstr para buscar um trecho da descrição e exibir os resultados.
 void buscarPorDescricao(Item itens[], int qtd, const char *termo)
 {
     int i;
@@ -412,6 +446,8 @@ void buscarPorDescricao(Item itens[], int qtd, const char *termo)
     }
 }
 
+// Recebe o endereço do item para alterar os dados originais.
+// Mantém código e status.
 void editarItem(Item *item)
 {
     char texto[MAX_DESC];
@@ -425,6 +461,7 @@ void editarItem(Item *item)
     lerString(texto, MAX_DESC);
     if (texto[0] != '\0') {
         if (textoValido(texto) == 1) {
+            // strcpy copia a string validada; strstr procura um trecho.
             strcpy(item->descricao, texto);
         } else {
             printf("Descrição não pode ter ';'. Mantida a anterior.\n");
@@ -443,6 +480,7 @@ void editarItem(Item *item)
     lerString(texto, MAX_LOCAL);
     if (texto[0] != '\0') {
         if (textoValido(texto) == 1) {
+            // Copia o novo local após validar o texto.
             strcpy(item->local, texto);
         } else {
             printf("Local não pode ter ';'. Mantido o anterior.\n");
@@ -458,6 +496,8 @@ void editarItem(Item *item)
     exibirItem(*item);
 }
 
+// Busca o item e muda o status para 1 se ainda estiver pendente.
+// Mantém o registro para o histórico e o relatório.
 void registrarDevolucao(Cadastro *c)
 {
     int codigo;
@@ -482,6 +522,7 @@ void registrarDevolucao(Cadastro *c)
     }
 }
 
+// Busca o item, pede confirmação, desloca os seguintes e diminui a quantidade.
 void removerItem(Cadastro *c)
 {
     int codigo;
@@ -508,6 +549,8 @@ void removerItem(Cadastro *c)
     if (confirma == 0) {
         printf("Remoção cancelada.\n");
     } else {
+        // Desloca os itens para preencher a posição removida.
+        // Mantém a capacidade para reutilizar o espaço.
         for (i = indice; i < c->quantidade - 1; i++) {
             c->itens[i] = c->itens[i + 1];
         }
@@ -516,6 +559,7 @@ void removerItem(Cadastro *c)
     }
 }
 
+// Matriz 6x2: linhas são categorias; coluna 0 é aguardando, 1 é devolvido.
 void relatorioPorCategoria(Item itens[], int qtd)
 {
     int contagem[NUM_CATEGORIAS][2];
@@ -530,6 +574,7 @@ void relatorioPorCategoria(Item itens[], int qtd)
         return;
     }
 
+    // Zera todos os contadores antes de contar os itens.
     for (i = 0; i < NUM_CATEGORIAS; i++) {
         for (j = 0; j < 2; j++) {
             contagem[i][j] = 0;
@@ -540,6 +585,8 @@ void relatorioPorCategoria(Item itens[], int qtd)
         cat = itens[i].categoria;
         if (cat >= 1 && cat <= NUM_CATEGORIAS) {
             if (itens[i].status == 0 || itens[i].status == 1) {
+                // Categoria menos 1 indica a linha; status indica a coluna.
+                // Soma 1 na posição correspondente.
                 contagem[cat - 1][itens[i].status] = contagem[cat - 1][itens[i].status] + 1;
             }
         }
